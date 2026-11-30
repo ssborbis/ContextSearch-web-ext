@@ -77,7 +77,7 @@ BODY {
 	opacity: .5;
 }
 .tile.nodisplay {
-	display:none;
+	display:none !important; /* !important overrides list view specificity */
 }
 #quickMenuElement, .tile {
 	display:inline-block;
