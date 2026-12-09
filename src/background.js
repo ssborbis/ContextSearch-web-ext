@@ -1298,6 +1298,7 @@ function executeOneClickSearch(info) {
 		url: "about:blank",
 		openerTabId: openerTabId
 	}).then( async tab => {
+
 		// if new window
 		if (tab.tabs) tab = tab.tabs[0];
 
@@ -1306,8 +1307,11 @@ function executeOneClickSearch(info) {
 		if ( !info.multiURL )
 			addTabTerms(info.node, tab.id, searchTerms);
 
-		browser.tabs.onUpdated.addListener(async function listener(tabId, changeInfo, __tab) {
+		// build the listener
+		async function listener(tabId, changeInfo, __tab) {
 			if ( tabId !== tab.id ) return;
+
+			console.log('received update status', changeInfo.status);
 		
 			if ( changeInfo.status !== 'complete' ) return;
 
@@ -1319,7 +1323,20 @@ function executeOneClickSearch(info) {
 			await new Promise(r => setTimeout(r, 500));
 
 			searchAndHighlight(tab);
-		});
+		}
+
+		// check for complete or add listener
+		browser.tabs.get(tab.id)
+			.then(_t => {
+				if (_t.status === 'complete') {
+					debug('_blank status shows complete')
+					listener(_t.id, _t, _t);
+				}
+				else {
+					debug('_blank status shows incomplete. Adding listener')
+					browser.tabs.onUpdated.addListener(listener);
+				}
+			})
 
 	}, onError);
 
