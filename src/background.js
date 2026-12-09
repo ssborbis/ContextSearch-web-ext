@@ -64,6 +64,9 @@ browser.runtime.getPlatformInfo().then( info => platformInfo = info );
 
 	// permission and userScripts.execute checks run in function
 	registerAllUserScripts();
+
+	// service worker pinger
+	keepBackgroundAlive();
 })();
 
 // catch permissions added for Firefox
@@ -2744,3 +2747,23 @@ async function _removeCSS(o) {
 	o.removeCSS = true;
 	return _insertCSS(o);
 }
+
+// keep background alive
+function keepBackgroundAlive() {
+
+	function saveTimestamp() {
+
+		if ( !userOptions.keepBackgroundAlive ) return;
+		const timestamp = new Date().toISOString();
+
+		browser.storage.session.set({ timestamp }, () => {
+			console.log('timestamp saved to `browser.storage.session`', timestamp);
+		});
+	}
+
+	const SAVE_TIMESTAMP_INTERVAL_MS = 25 * 1000;
+
+	saveTimestamp();
+	setInterval(saveTimestamp, SAVE_TIMESTAMP_INTERVAL_MS);
+}
+
