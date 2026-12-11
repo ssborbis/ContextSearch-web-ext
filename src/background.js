@@ -37,7 +37,7 @@ self.searchTerms = "";
 self.searchTermsObject = {};
 self.popupWindows = [];
 
-var userOptions = {};
+var userOptions = JSON.parse(JSON.stringify(defaultUserOptions));
 var highlightTabs = [];
 var platformInfo = null;
 var isLoadingUserOptions = false;
@@ -67,7 +67,7 @@ browser.runtime.getPlatformInfo().then( info => platformInfo = info );
 
 	// service worker pinger
 	keepBackgroundAlive();
-})();
+})().catch(error => console.error("ContextSearch: initialization failed", error));
 
 // catch permissions added for Firefox
 browser.permissions.onAdded.addListener( async permissions => {	
@@ -81,6 +81,8 @@ if ( browser.contextMenus ) // catch android
 
 // domain follower highlighting
 browser.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+
+	if ( isLoadingUserOptions ) return;
 
 	// skip data URIs
 	if ( typeof tab.url !== "string" || tab.url.startsWith("data:") ) return;
@@ -202,7 +204,7 @@ browser.tabs.onZoomChange.addListener( async zoomChangeInfo => {
 async function notify(message, sender, sendResponse) {
 
 	function sendMessageToTopFrame() {
-		return browser.tabs.sendMessage(sender.tab.id, message, {frameId: 0});
+		return browser.tabs.sendMessage(sender.tab.id, message, {frameId: 0}).catch(error => debug(error));
 	}
 	
 	function sendMessageToAllFrames() {
@@ -247,6 +249,7 @@ async function notify(message, sender, sendResponse) {
 				console.log('updateUserOptions');
 				let tabs = await getAllOpenTabs();
 				for (let tab of tabs) {
+					if ( tab.discarded ) continue;
 					browser.tabs.sendMessage(tab.id, {"userOptions": userOptions, source: message.source}).catch( error => {/*console.log(error)*/});	
 				}
 				buildContextMenu();
@@ -763,7 +766,7 @@ async function notify(message, sender, sendResponse) {
 			while ( isLoadingUserOptions )
 				await new Promise(r => setTimeout(r, 50));
 
-			console.log("message, sender", message, sender);
+			debug("message, sender", message, sender);
 			if ( isAllowedURL(sender.tab.url)) {
 				injectContentScripts(sender.tab, sender.frameId);
 			} else {
