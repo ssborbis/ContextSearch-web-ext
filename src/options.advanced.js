@@ -3,5 +3,5 @@ var advancedOptions = [
   { "id": "sideBar.openOnResults"},
   { "id": "sideBar.openOnResultsMinimized"},
   { "id": "sideBar.rememberState"},
-  {"id": "popupWindow.reuse"}
+  { "id": "popupWindow.reuse"}
 ];

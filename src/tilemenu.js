@@ -2651,7 +2651,8 @@ function makeGroupFolderFromTile(gf) {
 
 		let groupQM = document.createElement('div');
 		groupQM.className = 'container';
-		children.forEach( c => groupQM.appendChild(c));
+		// children.forEach( c => groupQM.appendChild(c));
+		groupQM.append(...children);
 		g.appendChild(groupQM);
 
 		let footer = document.createElement('label');
@@ -2691,8 +2692,7 @@ function makeContainerMore(el, rows, columns) {
 	let moreified = makeMoreLessFromTiles([...el.children], visibleCount, true, el);
 	el.innerHTML = null;
 
-	if (moreified)
-		moreified.forEach(t => el.appendChild(t));
+	if (moreified) el.append(...moreified);
 }
 
 function getElementCountBeforeOverflow(el, rows) {

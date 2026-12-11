@@ -16,6 +16,7 @@
 	--group-label-color: #fff;
 }
 
+/* #CS_ and .CS_ prefixes will also be applied to the shadow document for styling widgets */
 #CS_quickMenuIframe, .CS_quickMenuIframe, #CS_sbIframe {
 	box-shadow: 0 0 16px #7DFDFE80;
 }
@@ -62,3 +63,4 @@
 .selectedFocus {
 	box-shadow: 0 0 4px var(--tron);
 	background-color: transparent !important;
+}
