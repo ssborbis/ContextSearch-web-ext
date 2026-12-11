@@ -64,6 +64,9 @@ browser.runtime.getPlatformInfo().then( info => platformInfo = info );
 
 	// permission and userScripts.execute checks run in function
 	registerAllUserScripts();
+
+	// service worker pinger
+	keepBackgroundAlive();
 })();
 
 // catch permissions added for Firefox
@@ -904,7 +907,16 @@ async function notify(message, sender, sendResponse) {
 			return browser.storage.session.get("clipboard")
 				.then(r => r.clipboard?.message || "");
 		},
-		setThemeStyles: async() => sendMessageToTopFrame()
+		setThemeStyles: async() => sendMessageToTopFrame(),
+		getDarkMode: async() => {
+			let isDarkMode = await _executeScript({
+				func: () => isDarkMode(),
+				tabId: sender.tab.id
+			});
+
+			debug('isDarkmode', isDarkMode);
+			return isDarkMode;
+		}
 	}
 
 	// set up aliases
@@ -1016,7 +1028,9 @@ function openWithMethod(o) {
 	function filterOptions(_o) {
 		if ( platformInfo && platformInfo.os === "android") delete _o.openerTabId;
 
-		if (typeof browser.tabs.toggleReaderMode === 'undefined') delete _o.openInReaderMode;
+		// no longer a part of firefox
+		//if (typeof browser.tabs.toggleReaderMode === 'undefined') 
+		delete _o.openInReaderMode;
 
 		return _o;
 	}
@@ -1049,7 +1063,14 @@ function openWithMethod(o) {
 			return openPopup();
 	}
 	
-	function openCurrentTab(tabId=null) {
+	async function openCurrentTab(tabId=null) {
+
+		// console.log(tabId);
+		// if ( !tabId) {
+		// 	const [t] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+		// 	console.log(t);
+		// 	tabId = t.id;
+		// }
 		
 		return browser.tabs.update(tabId, filterOptions({
 			url: o.url,
@@ -1280,6 +1301,7 @@ function executeOneClickSearch(info) {
 		url: "about:blank",
 		openerTabId: openerTabId
 	}).then( async tab => {
+
 		// if new window
 		if (tab.tabs) tab = tab.tabs[0];
 
@@ -1288,8 +1310,11 @@ function executeOneClickSearch(info) {
 		if ( !info.multiURL )
 			addTabTerms(info.node, tab.id, searchTerms);
 
-		browser.tabs.onUpdated.addListener(async function listener(tabId, changeInfo, __tab) {
+		// build the listener
+		async function listener(tabId, changeInfo, __tab) {
 			if ( tabId !== tab.id ) return;
+
+			console.log('received update status', changeInfo.status);
 		
 			if ( changeInfo.status !== 'complete' ) return;
 
@@ -1301,7 +1326,20 @@ function executeOneClickSearch(info) {
 			await new Promise(r => setTimeout(r, 500));
 
 			searchAndHighlight(tab);
-		});
+		}
+
+		// check for complete or add listener
+		browser.tabs.get(tab.id)
+			.then(_t => {
+				if (_t.status === 'complete') {
+					debug('_blank status shows complete')
+					listener(_t.id, _t, _t);
+				}
+				else {
+					debug('_blank status shows incomplete. Adding listener')
+					browser.tabs.onUpdated.addListener(listener);
+				}
+			})
 
 	}, onError);
 
@@ -2711,3 +2749,23 @@ async function _removeCSS(o) {
 	o.removeCSS = true;
 	return _insertCSS(o);
 }
+
+// keep background alive
+function keepBackgroundAlive() {
+
+	function saveTimestamp() {
+
+		if ( !userOptions.keepBackgroundAlive ) return;
+		const timestamp = new Date().toISOString();
+
+		browser.storage.session.set({ timestamp }, () => {
+			console.log('timestamp saved to `browser.storage.session`', timestamp);
+		});
+	}
+
+	const SAVE_TIMESTAMP_INTERVAL_MS = 25 * 1000;
+
+	saveTimestamp();
+	setInterval(saveTimestamp, SAVE_TIMESTAMP_INTERVAL_MS);
+}
+

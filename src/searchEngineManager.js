@@ -1674,6 +1674,10 @@ function buildSearchEngineContainer() {
 			if (li.node.type === 'searchEngine') {
 
 				let _newNode = Object.assign({}, li.node);
+
+				// unified nodetree has unique ids
+				_newNode.id = gen();
+				
 				nodeInsertBefore(_newNode, li.node);
 		
 				let newLi = traverse(_newNode, li.parentNode);
@@ -2503,8 +2507,6 @@ $('#searchEnginesManagerSearch').addEventListener('keyup', e => {
 			const parentLi = li.closest("UL").closest("LI");
 			const parentLabel = parentLi ? parentLi.querySelector(".label") : null;
 
-			if ( parentLi) console.log(label.innerText, parentLabel.innerText);
-
 			if ( !label.innerText.toLowerCase().includes(e.target.value.toLowerCase()) ) {
 				if ( li.node.type === "folder" ) label.parentNode.style.display = 'none';
 				
@@ -2518,6 +2520,8 @@ $('#searchEnginesManagerSearch').addEventListener('keyup', e => {
 			} else {
 				// show folder hierarchy
 				li.closest("UL").parentNode.querySelector('.header').style.display = null;
+				li.closest("UL").parentNode.style.display = null;
+				document.getElementById('searchEngineTable').querySelectorAll(`LI:has([data-nodeid="${li.node.id}"])`).forEach(el => el.style.display = null);
 			}
 		}
 	}, 500, "searchEnginesManagerSearchTimer");

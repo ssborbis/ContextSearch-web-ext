@@ -351,5 +351,6 @@ const defaultUserOptions = {
 	searchEnginesManagerSearchShowFolderMatchChildren: false,
 	searchEnginesManagerStartCollapsed: false,
 	blockListAsWhitelist: false,
-	quickMenuSeparatorsDefaultVertical: false
+	quickMenuSeparatorsDefaultVertical: false,
+	keepBackgroundAlive: false
 };
