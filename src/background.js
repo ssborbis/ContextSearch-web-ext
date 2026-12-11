@@ -1,6 +1,6 @@
 function hasUserScriptsExecute() {
-	let browser = chrome || browser;
-	return typeof browser?.userScripts?.execute === 'function';
+	const browserApi = typeof chrome !== "undefined" ? chrome : typeof browser !== "undefined" ? browser : undefined;
+	return typeof browserApi?.userScripts?.execute === 'function';
 }
 
 // chrome - run a quick check for loaded objects
@@ -80,7 +80,7 @@ if ( browser.contextMenus ) // catch android
 browser.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
 
 	// skip data URIs
-	if ( tab.url.startsWith("data:")) return;
+	if ( typeof tab.url !== "string" || tab.url.startsWith("data:") ) return;
 
 	if ( !userOptions.highLight.followDomain && !userOptions.highLight.followExternalLinks ) return;
 
@@ -1489,6 +1489,8 @@ function lastSearchHandler(id, method) {
 
 function isValidHttpUrl(str) {
 	let url;
+
+	if ( typeof str !== "string" ) return false;
 
 	// skip data URIs
 	if ( str.startsWith("data:")) return false;
